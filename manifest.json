@@ -1,0 +1,16 @@
+{
+  "name": "RasaLokal Nusantara",
+  "short_name": "RasaLokal",
+  "description": "Platform Agregator Kuliner & Oleh-Oleh UMKM Nusantara",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#a8531b",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3081/3081559.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
