@@ -2126,5 +2126,144 @@
     }
   };
 </script>
+  <style>
+  /* Sembunyikan semua tombol Dashboard UMKM bagi pengunjung biasa */
+  body:not(.is-admin-logged-in) [data-nav="admin"],
+  body:not(.is-admin-logged-in) #heroAdminBtn {
+    display: none !important;
+  }
+</style>
+
+<script>
+  // === PROTEKSI AKSES DASHBOARD ADMIN / UMKM ===
+  // Silakan ubah username & password di bawah ini sebelum Commit:
+  const ADMIN_USER = "fendi";
+  const ADMIN_PASS = "rasalokal2026";
+
+  function isAdminLoggedIn() {
+    try {
+      return sessionStorage.getItem("rln_admin_auth") === "true";
+    } catch (e) {
+      return window.__rlnAdminAuth === true;
+    }
+  }
+
+  function setAdminLoggedIn(val) {
+    window.__rlnAdminAuth = val;
+    try {
+      if (val) sessionStorage.setItem("rln_admin_auth", "true");
+      else sessionStorage.removeItem("rln_admin_auth");
+    } catch (e) {}
+    document.body.classList.toggle("is-admin-logged-in", val);
+  }
+
+  function openAdminLoginModal() {
+    const modal = document.getElementById("genericModalContent");
+    modal.innerHTML = `
+      <form id="adminLoginForm" class="p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Akses Khusus Pemilik</span>
+            <h2 class="font-display text-xl font-bold text-stone-900">Login Dashboard UMKM</h2>
+          </div>
+          <button type="button" id="closeAdminLoginBtn" class="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500">✕</button>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1" for="admUser">Username Admin</label>
+          <input type="text" id="admUser" required autocomplete="username" placeholder="Masukkan username..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1" for="admPass">Password</label>
+          <input type="password" id="admPass" required autocomplete="current-password" placeholder="Masukkan password..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-brand-500" />
+        </div>
+        <div id="admLoginErr" class="hidden text-xs text-red-600 font-medium bg-red-50 p-2.5 rounded-lg">Username atau password salah.</div>
+        <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white py-2.5 rounded-xl text-sm font-semibold">Masuk ke Dashboard</button>
+      </form>
+    `;
+    document.getElementById("genericModalBackdrop").classList.remove("hidden");
+    document.getElementById("closeAdminLoginBtn").addEventListener("click", () => {
+      document.getElementById("genericModalBackdrop").classList.add("hidden");
+    });
+    document.getElementById("adminLoginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = document.getElementById("admUser").value.trim();
+      const p = document.getElementById("admPass").value;
+      if (u === ADMIN_USER && p === ADMIN_PASS) {
+        setAdminLoggedIn(true);
+        document.getElementById("genericModalBackdrop").classList.add("hidden");
+        showToast("Login Admin berhasil. Selamat datang di Dashboard UMKM!");
+        _origNavForAuth("admin");
+      } else {
+        document.getElementById("admLoginErr").classList.remove("hidden");
+      }
+    });
+  }
+
+  // Cegah akses langsung ke halaman admin tanpa login
+  const _origNavForAuth = navigateTo;
+  navigateTo = function(view) {
+    if (view === "admin" && !isAdminLoggedIn()) {
+      openAdminLoginModal();
+      return;
+    }
+    _origNavForAuth(view);
+  };
+
+  // Tambahkan tombol Keluar Admin saat berada di halaman Dashboard UMKM
+  const _origRenderForAuth = renderApp;
+  renderApp = function() {
+    if (state.view === "admin" && !isAdminLoggedIn()) {
+      state.view = "home";
+    }
+    _origRenderForAuth();
+    if (state.view === "admin" && isAdminLoggedIn()) {
+      const resetBtn = document.getElementById("resetDemoBtn");
+      if (resetBtn && !document.getElementById("adminLogoutBtn")) {
+        const logoutBtn = document.createElement("button");
+        logoutBtn.type = "button";
+        logoutBtn.id = "adminLogoutBtn";
+        logoutBtn.className = "ml-2 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold";
+        logoutBtn.textContent = "Keluar Admin";
+        logoutBtn.addEventListener("click", () => {
+          setAdminLoggedIn(false);
+          if (window.location.hash === "#admin") history.replaceState(null, "", window.location.pathname);
+          showToast("Anda telah keluar dari mode Admin.", "info");
+          _origNavForAuth("home");
+        });
+        resetBtn.parentNode.appendChild(logoutBtn);
+      }
+    }
+  };
+
+  // Pintu rahasia 1: Klik logo RasaLokal 5 kali berturut-turut dalam 3 detik
+  let logoClickCount = 0;
+  let logoClickTimer = null;
+  const logoBtn = document.getElementById("brandLogoBtn");
+  if (logoBtn) {
+    logoBtn.addEventListener("click", () => {
+      logoClickCount++;
+      clearTimeout(logoClickTimer);
+      logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 3000);
+      if (logoClickCount >= 5) {
+        logoClickCount = 0;
+        if (isAdminLoggedIn()) _origNavForAuth("admin");
+        else openAdminLoginModal();
+      }
+    });
+  }
+
+  // Pintu rahasia 2: Akses lewat URL berakhiran #admin
+  function checkAdminHash() {
+    if (window.location.hash === "#admin") {
+      if (isAdminLoggedIn()) _origNavForAuth("admin");
+      else openAdminLoginModal();
+    }
+  }
+  window.addEventListener("hashchange", checkAdminHash);
+
+  // Inisialisasi saat halaman dibuka
+  setAdminLoggedIn(isAdminLoggedIn());
+  checkAdminHash();
+</script>
 </body>
 </html>
